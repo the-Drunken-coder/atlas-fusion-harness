@@ -1,0 +1,8 @@
+{
+  "checkpoint_observation_id": "obs-camera-skywatch-002",
+  "checkpoint_observed_at": "2026-01-01T00:10:10Z",
+  "engine": "reference",
+  "observation_count": 4,
+  "provenance_count": 2,
+  "track_update_count": 2
+}
