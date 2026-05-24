@@ -9,6 +9,8 @@ dist/
 node_modules/
 **/.venv/
 *.egg-info/
+__pycache__/
+*.pyc
 
 # Environment and secrets
 .env
