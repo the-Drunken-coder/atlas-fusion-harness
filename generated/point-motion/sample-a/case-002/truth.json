@@ -1,0 +1,10 @@
+{
+  "targets": [
+    {
+      "id": "target-case-002",
+      "latitude": 40.7043,
+      "longitude": -73.987935,
+      "observed_at": "2026-01-01T00:02:50Z"
+    }
+  ]
+}

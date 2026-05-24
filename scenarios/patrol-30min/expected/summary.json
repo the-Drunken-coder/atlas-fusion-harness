@@ -1,0 +1,10 @@
+{
+  "checkpoint_observation_id": "obs-patrol-adsb-016",
+  "checkpoint_observed_at": "2026-01-01T00:30:04Z",
+  "engine": "adsb-camera",
+  "observation_count": 27,
+  "provenance_count": 27,
+  "sim_duration_ms": 1800000,
+  "tick_count": 62,
+  "track_update_count": 1
+}

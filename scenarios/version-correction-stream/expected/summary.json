@@ -1,0 +1,10 @@
+{
+  "checkpoint_observation_id": "obs-correction-001",
+  "checkpoint_observed_at": "2026-01-01T00:00:04Z",
+  "engine": "reference",
+  "observation_count": 2,
+  "provenance_count": 2,
+  "sim_duration_ms": 4000,
+  "tick_count": 6,
+  "track_update_count": 1
+}

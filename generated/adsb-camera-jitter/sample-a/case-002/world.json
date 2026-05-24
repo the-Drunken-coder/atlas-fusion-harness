@@ -1,0 +1,17 @@
+{
+  "family": "adsb-camera-jitter",
+  "seed": "sample-a",
+  "sensors": [
+    {
+      "type": "adsb"
+    },
+    {
+      "type": "camera"
+    }
+  ],
+  "targets": [
+    {
+      "id": "aircraft-n123ab"
+    }
+  ]
+}

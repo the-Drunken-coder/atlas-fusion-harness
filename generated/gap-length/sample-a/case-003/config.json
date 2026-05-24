@@ -1,0 +1,8 @@
+{
+  "case": "case-003",
+  "family": "gap-length",
+  "gap_sec": 12,
+  "generator": "gap-length",
+  "seed": "sample-a",
+  "version": 1
+}

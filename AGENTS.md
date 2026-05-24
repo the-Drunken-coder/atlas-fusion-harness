@@ -22,6 +22,8 @@ deterministic outputs for offline scenarios.
 - Start with `../ATLAS2/docs/atlas-core/plans/observation-storage-redesign.md`
   for `latest_telemetry` and `../ATLAS2/docs/atlas-core/plans/observation-track-system.md`
   for track/provenance output expectations.
+- Fusion models live under `models/`; Stone Soup is `models/stone-soup/` — see
+  `docs/stonesoup.md` and `npm run models:install`.
 - Do not copy Atlas Core storage, gRPC clients, Docker Compose, or production
   service wiring into this folder unless the owner explicitly asks for a
   reusable package boundary change.

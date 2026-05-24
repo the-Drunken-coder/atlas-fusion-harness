@@ -1,0 +1,14 @@
+{
+  "targets": [
+    {
+      "id": "aircraft-n111aa",
+      "latitude": 40.7224,
+      "longitude": -74.0028
+    },
+    {
+      "id": "aircraft-n222bb",
+      "latitude": 40.7219,
+      "longitude": -74.0023
+    }
+  ]
+}

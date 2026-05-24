@@ -1,0 +1,9 @@
+{
+  "targets": [
+    {
+      "id": "person-alpha",
+      "latitude": 40.714,
+      "longitude": -74.004
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "artifacts": {
+    "config": "config.json",
+    "expected_metrics": "expected/metrics.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson",
+    "scoring": "scoring.json",
+    "truth": "truth.json",
+    "world": "world.json"
+  },
+  "description": "Camera outage gap with sustained ADS-B.",
+  "generator": {
+    "case": "case-002",
+    "family": "gap-length",
+    "seed": "sample-a",
+    "version": 1
+  },
+  "kind": "generated",
+  "model": "adsb-camera",
+  "name": "gap-length-sample-a-case-002",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "generated",
+    "gap",
+    "adsb",
+    "camera"
+  ],
+  "template": "gap-length"
+}

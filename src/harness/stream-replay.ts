@@ -55,11 +55,19 @@ export function simBounds(observations: ScenarioObservation[]): { startMs: numbe
   return { startMs, endMs };
 }
 
-export function runStreamReplay(
+export async function fuseSessionBatch(
+  session: FusionSession,
+  observations: ScenarioObservation[],
+): Promise<import("./types.js").ModelResult> {
+  const result = session.fuseBatch(observations);
+  return result instanceof Promise ? result : result;
+}
+
+export async function runStreamReplay(
   observations: ScenarioObservation[],
   session: FusionSession,
   options: StreamReplayOptions,
-): StreamReplayResult {
+): Promise<StreamReplayResult> {
   const sorted = [...observations].sort((a, b) => {
     const arrivalA = observationArrivalAt(a).getTime();
     const arrivalB = observationArrivalAt(b).getTime();
@@ -84,7 +92,7 @@ export function runStreamReplay(
     });
 
     if (batch.length > 0) {
-      const result = session.fuseBatch(batch);
+      const result = await fuseSessionBatch(session, batch);
       trackUpdates.push(...result.trackUpdates);
       provenance.push(...result.provenance);
       cumulativeTrackUpdates += result.trackUpdates.length;
@@ -102,7 +110,7 @@ export function runStreamReplay(
     tickCount++;
 
     if (options.speed > 0 && tickMs > 0) {
-      sleepSync(tickMs / options.speed);
+      await sleep(tickMs / options.speed);
     }
     cursorMs += tickMs;
   }
@@ -116,9 +124,9 @@ export function runStreamReplay(
   };
 }
 
-function sleepSync(ms: number): void {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    // intentional busy-wait for replay pacing
+async function sleep(ms: number): Promise<void> {
+  if (ms <= 0) {
+    return;
   }
+  await new Promise((resolve) => setTimeout(resolve, ms));
 }

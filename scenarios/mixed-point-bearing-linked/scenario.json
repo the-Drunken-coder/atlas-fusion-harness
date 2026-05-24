@@ -1,0 +1,20 @@
+{
+  "artifacts": {
+    "expected_stream": "expected/stream.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson"
+  },
+  "description": "Bearing and point sightings sharing target_entity_id.",
+  "kind": "hand-authored",
+  "name": "mixed-point-bearing-linked",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "bearing",
+    "point",
+    "linked"
+  ],
+  "template": "bearing"
+}

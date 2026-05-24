@@ -1,0 +1,31 @@
+{
+  "artifacts": {
+    "config": "config.json",
+    "expected_metrics": "expected/metrics.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson",
+    "scoring": "scoring.json",
+    "truth": "truth.json",
+    "world": "world.json"
+  },
+  "description": "Point sightings in bursts separated by occlusion gaps.",
+  "generator": {
+    "case": "case-003",
+    "family": "occlusion-bursts",
+    "seed": "sample-a",
+    "version": 1
+  },
+  "kind": "generated",
+  "name": "occlusion-bursts-sample-a-case-003",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "generated",
+    "point",
+    "occlusion",
+    "gap"
+  ],
+  "template": "occlusion-bursts"
+}

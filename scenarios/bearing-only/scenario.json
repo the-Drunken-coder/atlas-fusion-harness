@@ -1,0 +1,19 @@
+{
+  "artifacts": {
+    "expected_stream": "expected/stream.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson"
+  },
+  "description": "Repeated line-of-bearing sightings without a point fix.",
+  "kind": "hand-authored",
+  "name": "bearing-only",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "bearing",
+    "bearing-only"
+  ],
+  "template": "bearing"
+}

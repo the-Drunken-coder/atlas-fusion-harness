@@ -1,0 +1,23 @@
+{
+  "artifacts": {
+    "expected_stream": "expected/stream.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson",
+    "scoring": "scoring.json",
+    "truth": "truth.json"
+  },
+  "description": "Corrected point observation reissued under the same observation_id.",
+  "kind": "hand-authored",
+  "name": "version-correction-stream",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "point",
+    "version",
+    "correction",
+    "long-running"
+  ],
+  "template": "point"
+}

@@ -1,0 +1,10 @@
+{
+  "checkpoint_observation_id": "obs-multi-target-count-sample-a-case-003-t2-s2",
+  "checkpoint_observed_at": "2026-01-01T00:02:14Z",
+  "engine": "adsb-camera",
+  "observation_count": 9,
+  "provenance_count": 24,
+  "sim_duration_ms": 10000,
+  "tick_count": 12,
+  "track_update_count": 3
+}

@@ -1,0 +1,24 @@
+{
+  "artifacts": {
+    "expected_stream": "expected/stream.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson",
+    "scoring": "scoring.json",
+    "truth": "truth.json"
+  },
+  "description": "Track ends then a stale point sighting arrives for the same identity.",
+  "kind": "hand-authored",
+  "model": "adsb-camera",
+  "name": "ghost-after-exit",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "adsb",
+    "ghost",
+    "stale",
+    "long-running"
+  ],
+  "template": "adsb-camera"
+}

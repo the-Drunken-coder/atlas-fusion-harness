@@ -1,12 +1,22 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { generatedDir, generatedOutDir, outDir, scenariosDir } from "../paths.js";
+import { generatedDir, outDir, scenariosDir } from "../paths.js";
 import { stableJSONString } from "../lib/json.js";
-import { formatAtlasTime } from "../lib/time.js";
-import { runScenarioFromDir } from "./runtime.js";
+import { defaultModelForScenario, runScenarioFromDir } from "./runtime.js";
 import { normalizeObservation, resolveScenario } from "./scenarios.js";
+import { generateFamilyScenarios, GENERATOR_FAMILIES } from "./generators/index.js";
+import {
+  adsbObservation,
+  bearingObservation,
+  cameraObservation,
+  pointObservation,
+  type RawObservation,
+} from "./observation-builders.js";
 import type { JSONValue, ReplaySummary } from "./types.js";
+
+export type { RawObservation };
+export { GENERATOR_FAMILIES };
 
 export type ScenarioTemplate = "point" | "bearing" | "adsb-camera";
 
@@ -55,7 +65,6 @@ export interface GenerateOptions {
   bulkRoot?: string;
 }
 
-const GENERATED_SAMPLE_LIMIT = 5;
 const SCENARIO_NAME_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 
 export function scaffoldScenario(name: string, options: ScaffoldOptions): string {
@@ -72,7 +81,7 @@ export function scaffoldScenario(name: string, options: ScaffoldOptions): string
   return targetDir;
 }
 
-export function acceptScenario(name: string, options: AcceptOptions = {}): ReplaySummary {
+export async function acceptScenario(name: string, options: AcceptOptions = {}): Promise<ReplaySummary> {
   const outputRoot = options.outputRoot || outDir;
   const dir = options.rootDir
     ? path.join(options.rootDir, name)
@@ -80,8 +89,9 @@ export function acceptScenario(name: string, options: AcceptOptions = {}): Repla
   if (!fs.existsSync(dir)) {
     throw new Error(`unknown scenario "${name}"`);
   }
-  const run = runScenarioFromDir(name, dir, path.join(outputRoot, name.replace(/\//g, "__")), {
-    model: options.model,
+  const model = options.model || defaultModelForScenario(dir);
+  const run = await runScenarioFromDir(name, dir, path.join(outputRoot, name.replace(/\//g, "__")), {
+    model,
   });
   const expectedDir = path.join(dir, "expected");
   fs.mkdirSync(expectedDir, { recursive: true });
@@ -106,101 +116,10 @@ export function validateScenarios(name?: string, rootDir = scenariosDir): Valida
 }
 
 export function generateScenarios(family: string, seed: string, count = 1, options: GenerateOptions = {}): GeneratedScenario[] {
-  if (family !== "point-jitter") {
-    throw new Error(`unknown generator family "${family}"; available families: point-jitter`);
-  }
-  if (!Number.isInteger(count) || count <= 0) {
-    throw new Error("--count requires a positive integer");
-  }
-  const outputToGit = count <= GENERATED_SAMPLE_LIMIT;
-  const sampleRoot = options.sampleRoot || generatedDir;
-  const bulkRoot = options.bulkRoot || generatedOutDir;
-  const generated = [];
-  const random = seededRandom(`${family}:${seed}`);
-
-  for (let index = 0; index < count; index++) {
-    const caseName = `case-${String(index + 1).padStart(3, "0")}`;
-    const name = `${family}-${seed}-${caseName}`;
-    const targetDir = outputToGit
-      ? path.join(sampleRoot, family, seed, caseName)
-      : path.join(bulkRoot, family, seed, caseName);
-    const baseLat = 40.7128 + signedJitter(random, 0.02);
-    const baseLon = -74.006 + signedJitter(random, 0.02);
-    const observedAt = new Date(Date.UTC(2026, 0, 1, 0, index, 0));
-    const observation = pointObservation({
-      observationId: `obs-${name}-001`,
-      sourceAssetId: `sensor-${caseName}`,
-      targetEntityId: `target-${caseName}`,
-      observedAt,
-      latitude: round6(baseLat),
-      longitude: round6(baseLon),
-      uncertaintyRadiusM: 10 + Math.floor(random() * 40),
-    });
-    const manifest: ScenarioManifest = {
-      name,
-      kind: "generated",
-      template: "point-jitter",
-      description: "Deterministic point-sighting jitter sample generated from a seed.",
-      artifacts: {
-        config: "config.json",
-        observations: "observations.ndjson",
-        expected_metrics: "expected/metrics.json",
-        expected_summary: "expected/summary.json",
-        world: "world.json",
-        truth: "truth.json",
-        scoring: "scoring.json",
-      },
-      generator: {
-        family,
-        seed,
-        case: caseName,
-        version: 1,
-      },
-      tags: ["generated", "point", "jitter"],
-      replay: {
-        tick_ms: 1000,
-        speed: 0,
-      },
-    };
-
-    fs.rmSync(targetDir, { recursive: true, force: true });
-    writeScenarioArtifacts(targetDir, manifest, [observation]);
-    writeJSON(path.join(targetDir, "config.json"), {
-      family,
-      seed,
-      case: caseName,
-      version: 1,
-      generator: "point-jitter",
-    });
-    writeJSON(path.join(targetDir, "world.json"), {
-      family,
-      seed,
-      case: caseName,
-      sensors: [{ id: `sensor-${caseName}`, type: "point", noise: "jitter" }],
-      targets: [{ id: `target-${caseName}`, kind: "generic" }],
-    });
-    writeJSON(path.join(targetDir, "truth.json"), {
-      targets: [{
-        id: `target-${caseName}`,
-        observed_at: formatAtlasTime(observedAt),
-        latitude: round6(baseLat),
-        longitude: round6(baseLon),
-      }],
-    });
-    writeJSON(path.join(targetDir, "scoring.json"), {
-      metric: "reference-summary",
-      expected_track_count: 1,
-    });
-    writeJSON(path.join(targetDir, "expected", "summary.json"), summaryForGeneratedPoint(observation, "reference"));
-    writeJSON(path.join(targetDir, "expected", "metrics.json"), {
-      score: 100,
-      metric: "reference-summary",
-      notes: "Placeholder deterministic metrics for generated sample plumbing.",
-    });
-    generated.push({ name, directory: targetDir });
-  }
-
-  return generated;
+  return generateFamilyScenarios(family, seed, count, options).map((entry) => ({
+    name: entry.name,
+    directory: entry.directory,
+  }));
 }
 
 export function templateScenario(name: string, template: ScenarioTemplate): { manifest: ScenarioManifest; observations: RawObservation[] } {
@@ -425,157 +344,49 @@ function baseManifest(name: string, template: ScenarioTemplate, description: str
   };
 }
 
-interface PointObservationOptions {
-  observationId: string;
-  sourceAssetId: string;
-  targetEntityId: string;
-  observedAt: Date;
-  latitude: number;
-  longitude: number;
-  uncertaintyRadiusM: number;
-}
-
-interface BearingObservationOptions {
-  observationId: string;
-  sourceAssetId: string;
-  observedAt: Date;
-  observerLatitude: number;
-  observerLongitude: number;
-  azimuthDeg: number;
-  elevationDeg: number;
-}
-
-interface RawObservation {
-  observation_id: string;
-  source_asset_id: string;
-  target_entity_id?: string;
-  observed_at: string;
-  arrival_at?: string;
-  version: number;
-  json: Record<string, JSONValue>;
-}
-
-function pointObservation(options: PointObservationOptions): RawObservation {
-  return {
-    observation_id: options.observationId,
-    source_asset_id: options.sourceAssetId,
-    target_entity_id: options.targetEntityId,
-    observed_at: formatAtlasTime(options.observedAt),
-    version: 1,
-    json: {
-      latest_telemetry: {
-        observed_at: formatAtlasTime(options.observedAt),
-        kind: "point",
-        data: {
-          latitude: options.latitude,
-          longitude: options.longitude,
-          uncertainty_radius_m: options.uncertaintyRadiusM,
-        },
-      },
-    },
-  };
-}
-
-function bearingObservation(options: BearingObservationOptions): RawObservation {
-  return {
-    observation_id: options.observationId,
-    source_asset_id: options.sourceAssetId,
-    observed_at: formatAtlasTime(options.observedAt),
-    version: 1,
-    json: {
-      latest_telemetry: {
-        observed_at: formatAtlasTime(options.observedAt),
-        kind: "line_of_bearing",
-        data: {
-          observer_latitude: options.observerLatitude,
-          observer_longitude: options.observerLongitude,
-          azimuth_deg: options.azimuthDeg,
-          elevation_deg: options.elevationDeg,
-        },
-      },
-    },
-  };
-}
-
 function adsbCameraObservations(name: string): RawObservation[] {
   return [
-    adsbObservation(name, 1, "2026-01-01T00:10:04Z", "2026-01-01T00:10:00Z", 40.7182, -74.0128, 450),
-    cameraObservation(name, 1, "2026-01-01T00:10:05Z", "2026-01-01T00:10:05Z", 318.4, 1150, 420),
-    adsbObservation(name, 2, "2026-01-01T00:10:09Z", "2026-01-01T00:10:05Z", 40.7185, -74.0094, 430),
-    cameraObservation(name, 2, "2026-01-01T00:10:10Z", "2026-01-01T00:10:10Z", 331.2, 1220, 390),
+    adsbObservation({
+      observationId: `obs-${name}-adsb-001`,
+      observedAt: new Date("2026-01-01T00:10:04Z"),
+      measuredAt: new Date("2026-01-01T00:10:00Z"),
+      targetEntityId: "aircraft-n123ab",
+      icao24: "a1b2c3",
+      callsign: "N123AB",
+      latitude: 40.7182,
+      longitude: -74.0128,
+      uncertaintyRadiusM: 450,
+    }),
+    cameraObservation({
+      observationId: `obs-${name}-camera-001`,
+      observedAt: new Date("2026-01-01T00:10:05Z"),
+      measuredAt: new Date("2026-01-01T00:10:05Z"),
+      azimuthDeg: 318.4,
+      estimatedRangeM: 1150,
+      observerLatitude: 40.7128,
+      observerLongitude: -74.006,
+    }),
+    adsbObservation({
+      observationId: `obs-${name}-adsb-002`,
+      observedAt: new Date("2026-01-01T00:10:09Z"),
+      measuredAt: new Date("2026-01-01T00:10:05Z"),
+      targetEntityId: "aircraft-n123ab",
+      icao24: "a1b2c3",
+      callsign: "N123AB",
+      latitude: 40.7185,
+      longitude: -74.0094,
+      uncertaintyRadiusM: 430,
+    }),
+    cameraObservation({
+      observationId: `obs-${name}-camera-002`,
+      observedAt: new Date("2026-01-01T00:10:10Z"),
+      measuredAt: new Date("2026-01-01T00:10:10Z"),
+      azimuthDeg: 331.2,
+      estimatedRangeM: 1220,
+      observerLatitude: 40.7128,
+      observerLongitude: -74.006,
+    }),
   ];
-}
-
-function adsbObservation(name: string, index: number, observedAt: string, measuredAt: string, latitude: number, longitude: number, uncertaintyRadiusM: number): RawObservation {
-  return {
-    observation_id: `obs-${name}-adsb-${String(index).padStart(3, "0")}`,
-    source_asset_id: "receiver-adsb-north",
-    target_entity_id: "aircraft-n123ab",
-    observed_at: observedAt,
-    version: 1,
-    json: {
-      source: { type: "adsb", receiver_id: "receiver-adsb-north", latency_ms: 4000 },
-      entity: {
-        kind: "aircraft",
-        icao24: "a1b2c3",
-        callsign: "N123AB",
-        registration: "N123AB",
-        aircraft_type: "C172",
-      },
-      latest_telemetry: {
-        observed_at: measuredAt,
-        kind: "point",
-        data: {
-          latitude,
-          longitude,
-          altitude_m: 1280 + index * 8,
-          ground_speed_mps: 58 + index,
-          track_deg: 83 + index,
-          uncertainty_radius_m: uncertaintyRadiusM,
-        },
-      },
-    },
-  };
-}
-
-function cameraObservation(name: string, index: number, observedAt: string, measuredAt: string, azimuthDeg: number, estimatedRangeM: number, rangeUncertaintyM: number): RawObservation {
-  return {
-    observation_id: `obs-${name}-camera-${String(index).padStart(3, "0")}`,
-    source_asset_id: "camera-skywatch-01",
-    observed_at: observedAt,
-    version: 1,
-    json: {
-      source: { type: "camera", camera_id: "camera-skywatch-01", latency_ms: 180 },
-      classification: { kind: "aircraft", confidence: 0.84 + index * 0.01 },
-      latest_telemetry: {
-        observed_at: measuredAt,
-        kind: "line_of_bearing",
-        data: {
-          observer_latitude: 40.7128,
-          observer_longitude: -74.006,
-          observer_altitude_m: 18,
-          azimuth_deg: azimuthDeg,
-          elevation_deg: 12.5 + index * 0.2,
-          angular_uncertainty_deg: 1.8,
-          estimated_range_m: estimatedRangeM,
-          range_uncertainty_m: rangeUncertaintyM,
-        },
-      },
-    },
-  };
-}
-
-function summaryForGeneratedPoint(observation: RawObservation, engine: string): ReplaySummary {
-  return {
-    checkpoint_observation_id: observation.observation_id,
-    checkpoint_observed_at: observation.observed_at,
-    engine,
-    observation_count: 1,
-    provenance_count: 1,
-    track_update_count: 1,
-    tick_count: 2,
-    sim_duration_ms: 0,
-  };
 }
 
 function requireNumbers(scenario: string, file: string, record: Record<string, JSONValue>, issues: ValidationIssue[], fields: string[]): void {
@@ -592,29 +403,6 @@ function asRecord(value: unknown): Record<string, JSONValue> | null {
 
 function asString(value: JSONValue | undefined): string | undefined {
   return typeof value === "string" && value !== "" ? value : undefined;
-}
-
-function seededRandom(seed: string): () => number {
-  let state = 2166136261;
-  for (const char of seed) {
-    state ^= char.charCodeAt(0);
-    state = Math.imul(state, 16777619);
-  }
-  return () => {
-    state += 0x6D2B79F5;
-    let t = state;
-    t = Math.imul(t ^ t >>> 15, t | 1);
-    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
-
-function signedJitter(random: () => number, spread: number): number {
-  return (random() * 2 - 1) * spread;
-}
-
-function round6(value: number): number {
-  return Math.round(value * 1_000_000) / 1_000_000;
 }
 
 function errorMessage(err: unknown): string {

@@ -1,0 +1,32 @@
+{
+  "artifacts": {
+    "config": "config.json",
+    "expected_metrics": "expected/metrics.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson",
+    "scoring": "scoring.json",
+    "truth": "truth.json",
+    "world": "world.json"
+  },
+  "description": "Seeded ADS-B arrival latency relative to measurement time.",
+  "generator": {
+    "case": "case-001",
+    "family": "latency-sweep",
+    "seed": "sample-a",
+    "version": 1
+  },
+  "kind": "generated",
+  "model": "adsb-camera",
+  "name": "latency-sweep-sample-a-case-001",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "generated",
+    "latency",
+    "stream",
+    "adsb"
+  ],
+  "template": "latency-sweep"
+}

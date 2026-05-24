@@ -1,0 +1,21 @@
+{
+  "artifacts": {
+    "expected_stream": "expected/stream.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson"
+  },
+  "description": "ADS-B measurements arrive late via arrival_at.",
+  "kind": "hand-authored",
+  "model": "adsb-camera",
+  "name": "adsb-late-arrival",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "adsb",
+    "latency",
+    "stream"
+  ],
+  "template": "adsb-camera"
+}

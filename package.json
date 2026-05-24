@@ -5,20 +5,23 @@
   "description": "Offline scenario harness for Atlas-compatible fusion experiments.",
   "type": "module",
   "bin": {
-    "atlas-fusion-harness": "./dist/cli.js"
+    "atlas-fusion-harness": "./dist/src/cli.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "list": "npm run build --silent && node ./dist/cli.js list",
-    "models": "npm run build --silent && node ./dist/cli.js models",
-    "run-all": "npm run build --silent && node ./dist/cli.js run-all",
-    "check": "npm run build --silent && node ./dist/cli.js check",
-    "benchmark": "npm run build --silent && node ./dist/cli.js benchmark",
-    "scenario:new": "npm run build --silent && node ./dist/cli.js scenario:new",
-    "scenario:accept": "npm run build --silent && node ./dist/cli.js scenario:accept",
-    "scenario:validate": "npm run build --silent && node ./dist/cli.js scenario:validate",
-    "scenario:generate": "npm run build --silent && node ./dist/cli.js scenario:generate",
-    "test": "npm run build --silent && node --test \"dist/test/**/*.test.js\""
+    "list": "npm run build --silent && node ./dist/src/cli.js list",
+    "models": "npm run build --silent && node ./dist/src/cli.js models",
+    "run-all": "npm run build --silent && node ./dist/src/cli.js run-all",
+    "check": "npm run build --silent && node ./dist/src/cli.js check",
+    "benchmark": "npm run build --silent && node ./dist/src/cli.js benchmark",
+    "scenario:new": "npm run build --silent && node ./dist/src/cli.js scenario:new",
+    "scenario:accept": "npm run build --silent && node ./dist/src/cli.js scenario:accept",
+    "scenario:validate": "npm run build --silent && node ./dist/src/cli.js scenario:validate",
+    "scenario:generate": "npm run build --silent && node ./dist/src/cli.js scenario:generate",
+    "scenario:install": "npm run build --silent && node ./dist/src/cli.js scenario:install",
+    "test": "npm run build --silent && node --test \"dist/src/test/**/*.test.js\"",
+    "models:install": "python3 -m venv models/stone-soup/.venv && models/stone-soup/.venv/bin/pip install -e ./models/stone-soup",
+    "models:stone-soup:check": "models/stone-soup/.venv/bin/python -c \"import stonesoup, runner; print('stone-soup', stonesoup.__version__)\""
   },
   "engines": {
     "node": ">=22"

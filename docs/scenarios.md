@@ -49,8 +49,8 @@ batch to `session.fuseBatch()`, mirroring Atlas fusion's poll loop.
 CLI overrides:
 
 ```sh
-node ./dist/cli.js run adsb-camera-gap --model adsb-camera --speed 60 --tick-ms 1000
-node ./dist/cli.js check --speed 0
+node ./dist/src/cli.js run adsb-camera-gap --model adsb-camera --speed 60 --tick-ms 1000
+node ./dist/src/cli.js check --speed 0
 ```
 
 - `--speed 0` (default for `check` and `benchmark`): no wall-clock wait
@@ -125,11 +125,29 @@ npm run check
 
 Templates: `point`, `bearing`, `adsb-camera`.
 
+Hand-authored catalog scenarios (install with `npm run scenario:install`):
+
+`bearing-only`, `bearing-triangulation`, `point-duplicate`, `point-split-identity`,
+`adsb-only`, `camera-only-dark`, `adsb-late-arrival`, `adsb-identity-handoff`,
+`two-aircraft-crossing`, `coasting-after-dropout`, `mixed-point-bearing-linked`,
+`patrol-30min`, `merge-window`, `parallel-approaches`, `ghost-after-exit`,
+`version-correction-stream`
+
 ## Generated Samples
+
+Generator families:
+
+`point-jitter`, `point-motion`, `bearing-noise`, `adsb-camera-jitter`,
+`latency-sweep`, `gap-length`, `multi-target-count`, `occlusion-bursts`,
+`clutter-points`
 
 ```sh
 npm run scenario:generate -- point-jitter --seed sample-a --count 3
+npm run scenario:install
 ```
+
+`scenario:install` writes the full hand-authored catalog, long-running scenarios,
+and sample-a generated cases (3 per family), then accepts expected outputs.
 
 ## Modeling Guidance
 

@@ -1,0 +1,8 @@
+{
+  "case": "case-001",
+  "family": "multi-target-count",
+  "generator": "multi-target-count",
+  "seed": "sample-a",
+  "target_count": 2,
+  "version": 1
+}

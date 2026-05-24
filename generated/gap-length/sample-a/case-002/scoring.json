@@ -1,0 +1,6 @@
+{
+  "expected_track_count": 1,
+  "max_track_count": 1,
+  "metric": "gap-length",
+  "must_remain_tracked_after_gap": true
+}

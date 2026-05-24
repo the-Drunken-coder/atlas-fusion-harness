@@ -1,0 +1,10 @@
+{
+  "family": "occlusion-bursts",
+  "gap_sec": 6,
+  "seed": "sample-a",
+  "sensors": [
+    {
+      "type": "point"
+    }
+  ]
+}

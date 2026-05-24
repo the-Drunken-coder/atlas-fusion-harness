@@ -36,9 +36,12 @@ npm run scenario:validate
 npm run scenario:generate -- point-jitter --seed sample-a --count 3
 
 npm run build
-node ./dist/cli.js run point-basic
-node ./dist/cli.js run adsb-camera-gap --model adsb-camera --speed 60
-node ./dist/cli.js benchmark --iterations 100 --speed 0
+node ./dist/src/cli.js run point-basic
+node ./dist/src/cli.js run adsb-camera-gap --model adsb-camera --speed 60
+node ./dist/src/cli.js benchmark --iterations 100 --speed 0
+
+npm run models:install          # Stone Soup (optional)
+node ./dist/src/cli.js run point-basic --model stone-soup
 ```
 
 Outputs are written under `out/` and ignored by git.
@@ -51,8 +54,11 @@ src/
   paths.ts            package-root and scenario path helpers
   harness/            scenario loading, runtime, checks, benchmarks
   lib/                shared JSON and time helpers
-  models/             local fusion models under test
   test/               node:test coverage
+models/
+  reference/          deterministic reference model
+  adsb-camera/        ADS-B + camera fusion model
+  stone-soup/         Stone Soup subprocess model (Python runner/)
 scenarios/
   <name>/
     scenario.json

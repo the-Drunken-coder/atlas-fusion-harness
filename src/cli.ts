@@ -3,7 +3,8 @@
 import { checkAll, runAll, runScenario, benchmark } from "./harness/runtime.js";
 import { scenarioNames } from "./harness/scenarios.js";
 import { acceptScenario, generateScenarios, scaffoldScenario, validateScenarios } from "./harness/authoring.js";
-import { modelNames } from "./models/index.js";
+import { installScenarioCatalog } from "./harness/catalog/install.js";
+import { modelNames } from "../models/index.js";
 import { stable } from "./lib/json.js";
 import type { BenchmarkOptions, ScenarioRun } from "./harness/types.js";
 import type { ScenarioTemplate } from "./harness/authoring.js";
@@ -32,7 +33,8 @@ function usage(): void {
   atlas-fusion-harness scenario:new <name> --template <point|bearing|adsb-camera> [--accept] [--model <name>] [--force]
   atlas-fusion-harness scenario:accept <name> [--model <name>]
   atlas-fusion-harness scenario:validate [<name>]
-  atlas-fusion-harness scenario:generate point-jitter --seed <seed> [--count <n>]
+  atlas-fusion-harness scenario:generate <family> --seed <seed> [--count <n>]
+  atlas-fusion-harness scenario:install [--force]
 `);
 }
 
@@ -123,7 +125,7 @@ function printRun(run: ScenarioRun): void {
   ].join(" "));
 }
 
-function main(): number {
+async function main(): Promise<number> {
   const { command, rest, options } = parseArgs(process.argv.slice(2));
   if (!command || command === "help" || command === "--help" || command === "-h") {
     usage();
@@ -142,11 +144,11 @@ function main(): number {
     if (!name) {
       throw new Error("run requires a scenario name");
     }
-    printRun(runScenario(name, options));
+    printRun(await runScenario(name, options));
     return 0;
   }
   if (command === "run-all") {
-    for (const run of runAll(options)) {
+    for (const run of await runAll(options)) {
       printRun(run);
     }
     return 0;
@@ -154,7 +156,7 @@ function main(): number {
   if (command === "check") {
     const checkOptions = { ...options, speed: options.speed ?? 0 };
     let ok = true;
-    for (const result of checkAll(checkOptions)) {
+    for (const result of await checkAll(checkOptions)) {
       if (result.ok) {
         printRun(result.run);
         console.log(`${result.run.name}: ok`);
@@ -171,7 +173,7 @@ function main(): number {
   }
   if (command === "benchmark") {
     const benchmarkOptions = { ...options, speed: options.speed ?? 0 };
-    for (const result of benchmark(benchmarkOptions)) {
+    for (const result of await benchmark(benchmarkOptions)) {
       const truthError = result.truth_position_error_m === null
         ? "n/a"
         : `${result.truth_position_error_m.toFixed(1)}m`;
@@ -202,7 +204,7 @@ function main(): number {
     });
     console.log(`${name}: created ${dir}`);
     if (options.accept) {
-      const summary = acceptScenario(name, { model: options.model });
+      const summary = await acceptScenario(name, { model: options.model });
       console.log(`${name}: accepted expected summary`);
       console.log(JSON.stringify(stable(summary), null, 2));
     }
@@ -213,7 +215,7 @@ function main(): number {
     if (!name) {
       throw new Error("scenario:accept requires a scenario name");
     }
-    const summary = acceptScenario(name, { model: options.model });
+    const summary = await acceptScenario(name, { model: options.model });
     console.log(`${name}: accepted expected summary`);
     console.log(JSON.stringify(stable(summary), null, 2));
     return 0;
@@ -227,6 +229,11 @@ function main(): number {
       return 1;
     }
     console.log(rest[0] ? `${rest[0]}: ok` : "scenarios: ok");
+    return 0;
+  }
+  if (command === "scenario:install") {
+    await installScenarioCatalog({ force: options.force, accept: true });
+    console.log("scenario catalog installed and accepted");
     return 0;
   }
   if (command === "scenario:generate") {
@@ -245,9 +252,9 @@ function main(): number {
   throw new Error(`unknown command "${command}"`);
 }
 
-try {
-  process.exit(main());
-} catch (err) {
-  console.error(err instanceof Error ? err.message : String(err));
-  process.exit(1);
-}
+main()
+  .then((code) => process.exit(code))
+  .catch((err) => {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  });

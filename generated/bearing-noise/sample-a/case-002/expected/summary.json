@@ -1,0 +1,10 @@
+{
+  "checkpoint_observation_id": "obs-bearing-noise-sample-a-case-002-bearing-003",
+  "checkpoint_observed_at": "2026-01-01T00:01:08Z",
+  "engine": "adsb-camera",
+  "observation_count": 3,
+  "provenance_count": 0,
+  "sim_duration_ms": 8000,
+  "tick_count": 10,
+  "track_update_count": 0
+}

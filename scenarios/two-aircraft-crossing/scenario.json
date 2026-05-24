@@ -1,0 +1,20 @@
+{
+  "artifacts": {
+    "expected_stream": "expected/stream.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson"
+  },
+  "description": "Two aircraft with a shared ambiguous camera bearing.",
+  "kind": "hand-authored",
+  "model": "adsb-camera",
+  "name": "two-aircraft-crossing",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "adsb",
+    "multi-target"
+  ],
+  "template": "adsb-camera"
+}

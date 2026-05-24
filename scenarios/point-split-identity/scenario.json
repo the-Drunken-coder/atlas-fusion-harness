@@ -1,0 +1,19 @@
+{
+  "artifacts": {
+    "expected_stream": "expected/stream.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson"
+  },
+  "description": "Same location reported under two target identities.",
+  "kind": "hand-authored",
+  "name": "point-split-identity",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "point",
+    "identity"
+  ],
+  "template": "point"
+}

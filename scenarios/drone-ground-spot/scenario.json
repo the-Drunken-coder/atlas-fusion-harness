@@ -1,0 +1,22 @@
+{
+  "artifacts": {
+    "expected_summary": "expected/summary.json",
+    "expected_stream": "expected/stream.json",
+    "observations": "observations.ndjson"
+  },
+  "description": "Drone EO bearing and elevation to a ground person; DEM in scenario, no rangefinder.",
+  "kind": "hand-authored",
+  "model": "stone-soup",
+  "name": "drone-ground-spot",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "bearing",
+    "dem",
+    "drone",
+    "ground"
+  ],
+  "template": "bearing"
+}

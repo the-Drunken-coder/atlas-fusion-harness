@@ -1,0 +1,6 @@
+{
+  "expected_track_count": 3,
+  "max_track_count": 3,
+  "metric": "multi-target-count",
+  "min_track_count_at_end": 3
+}

@@ -1,49 +1,46 @@
-# Model Guide
+# Fusion Models
 
-Fusion models live under `src/models/`. A model exposes:
+Fusion models live under `models/` at the package root. Each model is a
+subdirectory with a TypeScript entry (`index.ts`) that implements the harness
+`FusionModel` contract from `src/harness/types.ts`.
 
-- `name`
-- `version`
-- `createSession()` → `{ fuseBatch(observations) }`
+Registered models are wired in `models/index.ts`.
 
-`fuseBatch` receives only the **current tick's** observation delta and returns
-track updates and provenance for that tick. Stateful models accumulate context
-across ticks inside the session.
+## Built-in models
 
-The stream runner writes `out/<scenario>/track-updates.ndjson`,
-`provenance.ndjson`, `stream-log.ndjson`, and `summary.json`.
-
-## Current Models
-
-`reference` — projects point `latest_telemetry` into one track per observation.
-Ignores non-point telemetry. Mirrors the ATLAS2 reference engine shape.
+`reference` — projects each point `latest_telemetry` sighting into a
+deterministic track update. Stateless per batch.
 
 `adsb-camera` — accumulates ADS-B and camera observations by aircraft identity
 across ticks, associates camera bearings by time and distance, and emits one
 fused track per identity.
 
-Scenarios with `template: "adsb-camera"` or `model: "adsb-camera"` in
-`scenario.json` use the ADS-B+camera model during `check` unless `--model`
-overrides.
+`stone-soup` — runs Stone Soup (Python) via subprocess. Converts Atlas
+`latest_telemetry` point and bearing sightings into local ENU detections, then
+uses a Kalman filter with nearest-neighbour association. Requires
+`npm run models:install`. See `docs/stonesoup.md`.
 
-## Adding a Model
+## Model contract
 
-1. Add `src/models/<name>-model.ts` with `createSession()` / `fuseBatch()`.
-2. Register in `src/models/index.ts`.
-3. Run:
+Each model exposes:
+
+- `name` — CLI `--model` value
+- `version` — recorded in run summaries
+- `createSession()` — returns a stateful session for stream replay
+- `fuseBatch(observations)` — process observations arriving in one sim tick
+- optional `close()` — release subprocess or external resources
+
+## Adding a model
+
+1. Create `models/<name>/index.ts` with `createSession()` / `fuseBatch()`.
+2. Register the model in `models/index.ts`.
+3. Run scenarios with `--model <name>` and use `scenario:accept` if you add
+   checked goldens for that engine.
 
 ```sh
-npm run build
-node ./dist/cli.js run my-scenario --model <name>
-node ./dist/cli.js benchmark --model <name> --speed 0
+node ./dist/src/cli.js run my-scenario --model <name>
+node ./dist/src/cli.js benchmark --model <name> --speed 0
 ```
 
-4. `npm run scenario:accept -- <scenario> --model <name>` when outputs are correct.
-
-Parse telemetry via `src/harness/telemetry.ts` (`latest_telemetry`).
-
-## Integration Back To ATLAS2
-
-Port proven session behavior and contracts to ATLAS2 after harness scenarios pass.
-ATLAS2 fusion already uses a tick + checkpoint loop; align `fuseBatch` semantics
-with `core.Engine.Fuse`.
+Python-backed models can colocate a `runner/` package and `pyproject.toml` under
+their folder (see `models/stone-soup/`).

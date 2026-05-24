@@ -1,0 +1,10 @@
+{
+  "checkpoint_observation_id": "obs-latency-sweep-sample-a-case-001-adsb-002",
+  "checkpoint_observed_at": "2026-01-01T00:00:13Z",
+  "engine": "adsb-camera",
+  "observation_count": 3,
+  "provenance_count": 2,
+  "sim_duration_ms": 12000,
+  "tick_count": 14,
+  "track_update_count": 1
+}

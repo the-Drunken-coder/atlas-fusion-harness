@@ -1,0 +1,5 @@
+{
+  "expected_track_count": 6,
+  "max_track_count": 6,
+  "metric": "occlusion-bursts"
+}

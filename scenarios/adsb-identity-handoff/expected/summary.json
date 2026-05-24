@@ -1,0 +1,10 @@
+{
+  "checkpoint_observation_id": "obs-handoff-002",
+  "checkpoint_observed_at": "2026-01-01T00:00:12Z",
+  "engine": "adsb-camera",
+  "observation_count": 3,
+  "provenance_count": 4,
+  "sim_duration_ms": 8000,
+  "tick_count": 10,
+  "track_update_count": 2
+}

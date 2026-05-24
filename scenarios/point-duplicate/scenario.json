@@ -1,0 +1,19 @@
+{
+  "artifacts": {
+    "expected_stream": "expected/stream.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson"
+  },
+  "description": "Two point updates for the same target entity.",
+  "kind": "hand-authored",
+  "name": "point-duplicate",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "point",
+    "duplicate"
+  ],
+  "template": "point"
+}

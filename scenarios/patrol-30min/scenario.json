@@ -1,0 +1,25 @@
+{
+  "artifacts": {
+    "expected_stream": "expected/stream.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson",
+    "scoring": "scoring.json",
+    "truth": "truth.json"
+  },
+  "description": "Compressed 30-minute patrol with ADS-B continuity and two camera outage windows.",
+  "kind": "hand-authored",
+  "model": "adsb-camera",
+  "name": "patrol-30min",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 30000
+  },
+  "tags": [
+    "adsb",
+    "camera",
+    "patrol",
+    "gap",
+    "long-running"
+  ],
+  "template": "adsb-camera"
+}

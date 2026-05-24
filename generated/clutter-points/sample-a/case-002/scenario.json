@@ -1,0 +1,31 @@
+{
+  "artifacts": {
+    "config": "config.json",
+    "expected_metrics": "expected/metrics.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson",
+    "scoring": "scoring.json",
+    "truth": "truth.json",
+    "world": "world.json"
+  },
+  "description": "Truth target plus seeded false point clutter.",
+  "generator": {
+    "case": "case-002",
+    "family": "clutter-points",
+    "seed": "sample-a",
+    "version": 1
+  },
+  "kind": "generated",
+  "name": "clutter-points-sample-a-case-002",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "generated",
+    "point",
+    "clutter",
+    "false-positive"
+  ],
+  "template": "clutter-points"
+}

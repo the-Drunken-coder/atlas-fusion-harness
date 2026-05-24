@@ -1,0 +1,10 @@
+{
+  "checkpoint_observation_id": "obs-cross-b-004",
+  "checkpoint_observed_at": "2026-01-01T00:00:17Z",
+  "engine": "adsb-camera",
+  "observation_count": 9,
+  "provenance_count": 15,
+  "sim_duration_ms": 13000,
+  "tick_count": 15,
+  "track_update_count": 2
+}

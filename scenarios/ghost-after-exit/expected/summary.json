@@ -1,0 +1,10 @@
+{
+  "checkpoint_observation_id": "obs-ghost-stale-001",
+  "checkpoint_observed_at": "2026-01-01T00:00:42Z",
+  "engine": "adsb-camera",
+  "observation_count": 7,
+  "provenance_count": 7,
+  "sim_duration_ms": 38000,
+  "tick_count": 40,
+  "track_update_count": 1
+}

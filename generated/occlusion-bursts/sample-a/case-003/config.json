@@ -1,0 +1,8 @@
+{
+  "case": "case-003",
+  "family": "occlusion-bursts",
+  "gap_sec": 6,
+  "generator": "occlusion-bursts",
+  "seed": "sample-a",
+  "version": 1
+}

@@ -1,0 +1,10 @@
+{
+  "checkpoint_observation_id": "obs-merge-east-002",
+  "checkpoint_observed_at": "2026-01-01T00:04:42Z",
+  "engine": "reference",
+  "observation_count": 4,
+  "provenance_count": 0,
+  "sim_duration_ms": 272000,
+  "tick_count": 274,
+  "track_update_count": 0
+}

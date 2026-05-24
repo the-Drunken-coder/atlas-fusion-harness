@@ -1,0 +1,8 @@
+{
+  "bonus_fuse_before_sec": 300,
+  "expected_track_count": 0,
+  "fuse_after_sec": 270,
+  "fuse_by_sec": 360,
+  "max_track_count": 2,
+  "metric": "merge-window"
+}

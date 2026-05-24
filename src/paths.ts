@@ -5,10 +5,15 @@ import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
 
 export const packageRoot = findPackageRoot(path.dirname(__filename));
+export const modelsDir = path.join(packageRoot, "models");
 export const scenariosDir = path.join(packageRoot, "scenarios");
 export const generatedDir = path.join(packageRoot, "generated");
 export const outDir = path.join(packageRoot, "out");
 export const generatedOutDir = path.join(outDir, "generated");
+
+export function fusionModelDir(name: string): string {
+  return path.join(modelsDir, name);
+}
 
 export function scenarioDir(name: string): string {
   return path.join(scenariosDir, name);

@@ -1,0 +1,10 @@
+{
+  "checkpoint_observation_id": "obs-point-motion-sample-a-case-002-motion-050",
+  "checkpoint_observed_at": "2026-01-01T00:02:50Z",
+  "engine": "reference",
+  "observation_count": 11,
+  "provenance_count": 11,
+  "sim_duration_ms": 50000,
+  "tick_count": 52,
+  "track_update_count": 11
+}

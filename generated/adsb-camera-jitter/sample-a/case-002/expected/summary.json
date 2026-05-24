@@ -1,0 +1,10 @@
+{
+  "checkpoint_observation_id": "obs-adsb-camera-jitter-sample-a-case-002-adsb-003",
+  "checkpoint_observed_at": "2026-01-01T00:03:12Z",
+  "engine": "adsb-camera",
+  "observation_count": 6,
+  "provenance_count": 5,
+  "sim_duration_ms": 11000,
+  "tick_count": 13,
+  "track_update_count": 1
+}

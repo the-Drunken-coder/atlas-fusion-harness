@@ -1,0 +1,8 @@
+{
+  "case": "case-003",
+  "duration_sec": 84,
+  "family": "point-motion",
+  "generator": "point-motion",
+  "seed": "sample-a",
+  "version": 1
+}

@@ -1,0 +1,15 @@
+{
+  "family": "bearing-noise",
+  "seed": "sample-a",
+  "sensors": [
+    {
+      "id": "camera-skywatch-01",
+      "type": "camera"
+    }
+  ],
+  "targets": [
+    {
+      "id": "target-case-002"
+    }
+  ]
+}

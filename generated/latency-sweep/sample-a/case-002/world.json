@@ -1,0 +1,5 @@
+{
+  "family": "latency-sweep",
+  "latency_sec": 13,
+  "seed": "sample-a"
+}

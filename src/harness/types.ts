@@ -41,14 +41,19 @@ export interface ModelResult {
   provenance: ProvenanceRecord[];
 }
 
+export interface FusionSessionOptions {
+  scenarioDir?: string;
+}
+
 export interface FusionSession {
-  fuseBatch(observations: ScenarioObservation[]): ModelResult;
+  fuseBatch(observations: ScenarioObservation[]): ModelResult | Promise<ModelResult>;
+  close?(): void | Promise<void>;
 }
 
 export interface FusionModel {
   name: string;
   version: string;
-  createSession(): FusionSession;
+  createSession(options?: FusionSessionOptions): FusionSession;
 }
 
 export interface ReplayConfig {

@@ -1,0 +1,20 @@
+{
+  "artifacts": {
+    "expected_stream": "expected/stream.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson"
+  },
+  "description": "Camera bearings with no ADS-B identity.",
+  "kind": "hand-authored",
+  "model": "adsb-camera",
+  "name": "camera-only-dark",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "camera",
+    "camera-only"
+  ],
+  "template": "adsb-camera"
+}

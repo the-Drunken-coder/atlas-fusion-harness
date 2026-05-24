@@ -1,0 +1,10 @@
+{
+  "checkpoint_observation_id": "obs-split-b-001",
+  "checkpoint_observed_at": "2026-01-01T00:12:01Z",
+  "engine": "reference",
+  "observation_count": 2,
+  "provenance_count": 2,
+  "sim_duration_ms": 1000,
+  "tick_count": 3,
+  "track_update_count": 2
+}

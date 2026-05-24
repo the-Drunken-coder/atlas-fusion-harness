@@ -1,0 +1,22 @@
+{
+  "artifacts": {
+    "expected_stream": "expected/stream.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson"
+  },
+  "description": "ADS-B ends while camera bearings continue.",
+  "kind": "hand-authored",
+  "model": "adsb-camera",
+  "name": "coasting-after-dropout",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "adsb",
+    "camera",
+    "gap",
+    "coast"
+  ],
+  "template": "adsb-camera"
+}

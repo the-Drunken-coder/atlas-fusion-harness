@@ -1,0 +1,7 @@
+{
+  "case": "case-001",
+  "family": "adsb-camera-jitter",
+  "generator": "adsb-camera-jitter",
+  "seed": "sample-a",
+  "version": 1
+}

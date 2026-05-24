@@ -1,0 +1,10 @@
+{
+  "checkpoint_observation_id": "obs-gap-length-sample-a-case-003-adsb-after",
+  "checkpoint_observed_at": "2026-01-01T00:04:20Z",
+  "engine": "adsb-camera",
+  "observation_count": 8,
+  "provenance_count": 5,
+  "sim_duration_ms": 19000,
+  "tick_count": 21,
+  "track_update_count": 1
+}

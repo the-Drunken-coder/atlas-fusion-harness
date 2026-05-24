@@ -1,0 +1,32 @@
+{
+  "artifacts": {
+    "config": "config.json",
+    "expected_metrics": "expected/metrics.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson",
+    "scoring": "scoring.json",
+    "truth": "truth.json",
+    "world": "world.json"
+  },
+  "description": "ADS-B and camera jittered association sample.",
+  "generator": {
+    "case": "case-003",
+    "family": "adsb-camera-jitter",
+    "seed": "sample-a",
+    "version": 1
+  },
+  "kind": "generated",
+  "model": "adsb-camera",
+  "name": "adsb-camera-jitter-sample-a-case-003",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "generated",
+    "adsb",
+    "camera",
+    "jitter"
+  ],
+  "template": "adsb-camera-jitter"
+}

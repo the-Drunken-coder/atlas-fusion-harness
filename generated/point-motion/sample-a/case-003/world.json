@@ -1,0 +1,20 @@
+{
+  "family": "point-motion",
+  "motion": {
+    "heading_deg": 49.694358,
+    "speed_mps": 13.399199
+  },
+  "seed": "sample-a",
+  "sensors": [
+    {
+      "id": "sensor-case-003",
+      "type": "point"
+    }
+  ],
+  "targets": [
+    {
+      "id": "target-case-003",
+      "kind": "generic"
+    }
+  ]
+}

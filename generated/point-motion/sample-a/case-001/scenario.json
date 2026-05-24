@@ -1,0 +1,30 @@
+{
+  "artifacts": {
+    "config": "config.json",
+    "expected_metrics": "expected/metrics.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson",
+    "scoring": "scoring.json",
+    "truth": "truth.json",
+    "world": "world.json"
+  },
+  "description": "Constant-velocity point track over simulated time.",
+  "generator": {
+    "case": "case-001",
+    "family": "point-motion",
+    "seed": "sample-a",
+    "version": 1
+  },
+  "kind": "generated",
+  "name": "point-motion-sample-a-case-001",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "generated",
+    "point",
+    "motion"
+  ],
+  "template": "point-motion"
+}

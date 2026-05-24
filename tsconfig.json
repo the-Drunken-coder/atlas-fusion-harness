@@ -8,9 +8,9 @@
     "moduleResolution": "NodeNext",
     "noEmitOnError": true,
     "outDir": "dist",
-    "rootDir": "src",
+    "rootDir": ".",
     "strict": true,
     "target": "ES2023"
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "models/**/*.ts"]
 }

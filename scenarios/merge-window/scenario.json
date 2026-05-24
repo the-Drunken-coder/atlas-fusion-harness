@@ -1,0 +1,22 @@
+{
+  "artifacts": {
+    "expected_stream": "expected/stream.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson",
+    "scoring": "scoring.json",
+    "truth": "truth.json"
+  },
+  "description": "Dual-camera bearings with scoring windows for eventual track merge.",
+  "kind": "hand-authored",
+  "name": "merge-window",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "bearing",
+    "merge-window",
+    "long-running"
+  ],
+  "template": "bearing"
+}

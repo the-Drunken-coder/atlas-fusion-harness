@@ -1,0 +1,10 @@
+{
+  "checkpoint_observation_id": "obs-drone-bearing-003",
+  "checkpoint_observed_at": "2026-01-01T00:05:08Z",
+  "engine": "stone-soup",
+  "observation_count": 3,
+  "provenance_count": 3,
+  "sim_duration_ms": 8000,
+  "tick_count": 10,
+  "track_update_count": 1
+}

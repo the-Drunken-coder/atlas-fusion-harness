@@ -1,0 +1,10 @@
+{
+  "checkpoint_observation_id": "obs-parallel-b-008",
+  "checkpoint_observed_at": "2026-01-01T00:00:47Z",
+  "engine": "adsb-camera",
+  "observation_count": 16,
+  "provenance_count": 31,
+  "sim_duration_ms": 43000,
+  "tick_count": 45,
+  "track_update_count": 2
+}
