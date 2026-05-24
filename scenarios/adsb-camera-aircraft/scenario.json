@@ -1,0 +1,21 @@
+{
+  "artifacts": {
+    "expected_summary": "expected/summary.json",
+    "expected_stream": "expected/stream.json",
+    "observations": "observations.ndjson"
+  },
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "description": "ADS-B identity plus camera bearing association example.",
+  "kind": "hand-authored",
+  "name": "adsb-camera-aircraft",
+  "tags": [
+    "adsb",
+    "camera",
+    "aircraft"
+  ],
+  "template": "adsb-camera",
+  "model": "adsb-camera"
+}

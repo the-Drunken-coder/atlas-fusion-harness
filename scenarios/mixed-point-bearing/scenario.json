@@ -1,0 +1,19 @@
+{
+  "artifacts": {
+    "expected_summary": "expected/summary.json",
+    "expected_stream": "expected/stream.json",
+    "observations": "observations.ndjson"
+  },
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "description": "Line-of-bearing plus point sighting baseline for mixed observation payloads.",
+  "kind": "hand-authored",
+  "name": "mixed-point-bearing",
+  "tags": [
+    "bearing",
+    "point"
+  ],
+  "template": "bearing"
+}

@@ -42,6 +42,10 @@ what would each sensor actually report over simulated time?
 
 ## Goal 1: Real-Time-Capable Processing
 
+**Harness v1 status:** implemented. All scenarios replay through a simulated
+stream (`replay.tick_ms`, optional `arrival_at`, `--speed` for wall-clock
+compression). Models use `createSession()` + `fuseBatch()` per tick.
+
 The harness does not need to run wall-clock real time, but it must model
 real-time behavior.
 
@@ -53,14 +57,11 @@ Scenarios should include:
 - ordering: data may arrive in order, late, duplicated, corrected, or buffered
 - stream state: enough context for a model to update tracks incrementally
 
-The same model should be runnable in two modes:
-
-- batch mode: process the whole scenario at once for fast iteration
-- stream mode: replay observations in arrival order while preserving simulated
-  measurement time
+Stream replay is the only runner path. Use `--speed 0` for CI and `--speed 60`
+(or higher) to watch a long scenario complete quickly.
 
 The output should make it clear whether a model only works with hindsight or can
-make correct decisions as data arrives.
+make correct decisions as data arrives (`stream-log.ndjson`, `expected/stream.json`).
 
 ## Goal 2: Long Simulated Timelines
 

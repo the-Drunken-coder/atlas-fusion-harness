@@ -1,1 +1,1 @@
-{"observation_id":"obs-point-001","source_asset_id":"asset-alpha","observed_at":"2026-01-01T00:07:00Z","version":1,"json":{"state":"active","latest_sighting":{"observed_at":"2026-01-01T00:07:00Z","kind":"point","data":{"latitude":40.7135,"longitude":-74.0055,"uncertainty_radius_m":25}}}}
+{"observation_id":"obs-point-001","source_asset_id":"asset-alpha","observed_at":"2026-01-01T00:07:00Z","version":1,"json":{"latest_telemetry":{"observed_at":"2026-01-01T00:07:00Z","kind":"point","data":{"latitude":40.7135,"longitude":-74.0055,"uncertainty_radius_m":25}}}}

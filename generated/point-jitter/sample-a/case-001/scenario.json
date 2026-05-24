@@ -1,0 +1,30 @@
+{
+  "artifacts": {
+    "config": "config.json",
+    "expected_metrics": "expected/metrics.json",
+    "expected_summary": "expected/summary.json",
+    "observations": "observations.ndjson",
+    "scoring": "scoring.json",
+    "truth": "truth.json",
+    "world": "world.json"
+  },
+  "description": "Deterministic point-sighting jitter sample generated from a seed.",
+  "generator": {
+    "case": "case-001",
+    "family": "point-jitter",
+    "seed": "sample-a",
+    "version": 1
+  },
+  "kind": "generated",
+  "name": "point-jitter-sample-a-case-001",
+  "tags": [
+    "generated",
+    "point",
+    "jitter"
+  ],
+  "template": "point-jitter",
+  "replay": {
+    "tick_ms": 1000,
+    "speed": 0
+  }
+}

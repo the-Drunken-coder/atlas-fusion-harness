@@ -2,6 +2,9 @@
 out/
 dist/
 
+# Bulk generated benchmark runs live under out/generated/.
+# Keep small generated/ samples reviewable in git.
+
 # Dependencies
 node_modules/
 

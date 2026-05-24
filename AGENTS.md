@@ -7,8 +7,9 @@ experiments. It is intentionally outside the ATLAS2 service repo so scenarios,
 benchmarks, model comparison, and harness workflow can move faster than the
 Atlas Core service architecture.
 
-The harness is not the production fusion service. It currently drives the
-local model runtime and compares deterministic outputs for offline scenarios.
+The harness is not the production fusion service. It replays scenarios as a
+simulated observation stream (tick + checkpoint batches) and compares
+deterministic outputs for offline scenarios.
 
 ## Relationship to ATLAS2
 
@@ -18,8 +19,9 @@ local model runtime and compares deterministic outputs for offline scenarios.
   and the current Atlas-shaped contracts.
 - Refer to ATLAS2 docs/code for contract truth, but keep runnable model tests
   and benchmarks in this package.
-- Start with `../ATLAS2/docs/atlas-core/plans/observation-track-system.md`
-  when checking current observation/track/provenance expectations.
+- Start with `../ATLAS2/docs/atlas-core/plans/observation-storage-redesign.md`
+  for `latest_telemetry` and `../ATLAS2/docs/atlas-core/plans/observation-track-system.md`
+  for track/provenance output expectations.
 - Do not copy Atlas Core storage, gRPC clients, Docker Compose, or production
   service wiring into this folder unless the owner explicitly asks for a
   reusable package boundary change.
@@ -35,8 +37,8 @@ npm test
 npm run benchmark
 ```
 
-`npm run check` runs every scenario through the local model runtime. Outputs go
-under `out/`, which is ignored.
+`npm run check` runs every scenario through stream replay at max speed (`--speed 0`).
+Outputs go under `out/`, which is ignored.
 
 ## Editing Rules
 
@@ -61,8 +63,8 @@ under `out/`, which is ignored.
 - The CLI is a small local npm package, not a published package yet.
 - The current model is a deterministic reference model, not a production fusion
   model.
-- `check` compares summary JSON only. It does not yet diff full track updates
-  or provenance payloads.
+- `check` compares summary JSON and optional stream timeline rules. It does not
+  yet diff full track-update or provenance payloads.
 - Advanced multi-sensor simulations are expected to live here, but support for
   richer scoring, uncertainty metrics, and model plug-ins still needs to be
   designed.

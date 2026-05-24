@@ -1,0 +1,22 @@
+{
+  "artifacts": {
+    "expected_summary": "expected/summary.json",
+    "expected_stream": "expected/stream.json",
+    "observations": "observations.ndjson"
+  },
+  "description": "ADS-B plus camera stream with a camera outage gap and late camera arrival.",
+  "kind": "hand-authored",
+  "name": "adsb-camera-gap",
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "tags": [
+    "adsb",
+    "camera",
+    "stream",
+    "gap"
+  ],
+  "template": "adsb-camera",
+  "model": "adsb-camera"
+}

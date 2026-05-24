@@ -1,0 +1,18 @@
+{
+  "case": "case-003",
+  "family": "point-jitter",
+  "seed": "sample-a",
+  "sensors": [
+    {
+      "id": "sensor-case-003",
+      "noise": "jitter",
+      "type": "point"
+    }
+  ],
+  "targets": [
+    {
+      "id": "target-case-003",
+      "kind": "generic"
+    }
+  ]
+}

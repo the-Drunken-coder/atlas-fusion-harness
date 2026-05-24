@@ -14,6 +14,10 @@
     "run-all": "npm run build --silent && node ./dist/cli.js run-all",
     "check": "npm run build --silent && node ./dist/cli.js check",
     "benchmark": "npm run build --silent && node ./dist/cli.js benchmark",
+    "scenario:new": "npm run build --silent && node ./dist/cli.js scenario:new",
+    "scenario:accept": "npm run build --silent && node ./dist/cli.js scenario:accept",
+    "scenario:validate": "npm run build --silent && node ./dist/cli.js scenario:validate",
+    "scenario:generate": "npm run build --silent && node ./dist/cli.js scenario:generate",
     "test": "npm run build --silent && node --test \"dist/test/**/*.test.js\""
   },
   "engines": {

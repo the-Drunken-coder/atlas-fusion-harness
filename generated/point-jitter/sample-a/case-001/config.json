@@ -1,0 +1,7 @@
+{
+  "case": "case-001",
+  "family": "point-jitter",
+  "generator": "point-jitter",
+  "seed": "sample-a",
+  "version": 1
+}

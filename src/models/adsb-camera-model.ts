@@ -1,8 +1,16 @@
 import { createHash } from "node:crypto";
 
 import { observationRef } from "../harness/scenarios.js";
+import { asNumber, asRecord, asString, parseMeasurementTime, readLatestTelemetry } from "../harness/telemetry.js";
 import { formatAtlasTime } from "../lib/time.js";
-import type { FusionModel, JSONValue, ObservationRef, ProvenanceRecord, ScenarioObservation, TrackUpdate } from "../harness/types.js";
+import type {
+  FusionModel,
+  FusionSession,
+  JSONValue,
+  ModelResult,
+  ObservationRef,
+  ScenarioObservation,
+} from "../harness/types.js";
 
 const EARTH_RADIUS_M = 6371008.8;
 const ASSOCIATION_TIME_WINDOW_MS = 8000;
@@ -12,96 +20,37 @@ export const adsbCameraModel: FusionModel = {
   name: "adsb-camera",
   version: "v1",
 
-  fuse(observations) {
-    const adsb = observations.flatMap((obs) => {
-      const parsed = parseAdsb(obs);
-      return parsed ? [parsed] : [];
-    });
-    const camera = observations.flatMap((obs) => {
-      const parsed = parseCamera(obs);
-      return parsed ? [parsed] : [];
-    });
-
-    const groups = new Map<string, AdsbObservation[]>();
-    for (const obs of adsb) {
-      const existing = groups.get(obs.identityKey) || [];
-      existing.push(obs);
-      groups.set(obs.identityKey, existing);
-    }
-
-    const trackUpdates: TrackUpdate[] = [];
-    const provenance: ProvenanceRecord[] = [];
-
-    for (const [identityKey, aircraftObs] of groups) {
-      aircraftObs.sort((a, b) => compareTimeThenID(a.observation, b.observation));
-      const latestAdsb = aircraftObs[aircraftObs.length - 1];
-      const associatedCamera = associateCameraSightings(aircraftObs, camera);
-      const latestCamera = associatedCamera.at(-1);
-      const fused = fuseAircraftState(latestAdsb, associatedCamera);
-      const trackId = trackID(identityKey);
-      const provenanceObjectId = `fusion_prov_${trackId}`;
-      const inputs = [...aircraftObs.map((obs) => observationRef(obs.observation)), ...associatedCamera.map((obs) => observationRef(obs.observation))]
-        .sort(compareRefs);
-      const telemetry: Record<string, JSONValue> = {
-        latitude: fused.latitude,
-        longitude: fused.longitude,
-        observed_at: formatAtlasTime(fused.observedAt),
-        uncertainty_radius_m: fused.uncertaintyRadiusM,
-      };
-      setOptionalNumber(telemetry, "altitude_m", latestAdsb.altitudeM);
-      setOptionalNumber(telemetry, "speed_m_s", latestAdsb.groundSpeedMps);
-      setOptionalNumber(telemetry, "heading_deg", latestAdsb.trackDeg);
-      const aircraftIdentity: Record<string, JSONValue> = {};
-      setOptionalString(aircraftIdentity, "icao24", latestAdsb.icao24);
-      setOptionalString(aircraftIdentity, "callsign", latestAdsb.callsign);
-      setOptionalString(aircraftIdentity, "registration", latestAdsb.registration);
-      setOptionalString(aircraftIdentity, "aircraft_type", latestAdsb.aircraftType);
-
-      trackUpdates.push({
-        track_id: trackId,
-        provenance_object_id: provenanceObjectId,
-        json: {
-          components: {
-            telemetry,
-            status: {
-              state: "tracked",
-              label: latestAdsb.label,
-            },
-            fusion_summary: {
-              confidence: fused.confidence,
-              observed_at: formatAtlasTime(fused.observedAt),
-              provenance_object_id: provenanceObjectId,
-              source_count: inputs.length,
-            },
-            custom_aircraft_identity: aircraftIdentity,
-            custom_adsb_camera_fusion: {
-              adsb_observation_count: aircraftObs.length,
-              camera_observation_count: associatedCamera.length,
-              latest_adsb_observation_id: latestAdsb.observation.observationId,
-              latest_camera_observation_id: latestCamera?.observation.observationId || null,
-              method: "identity_gated_camera_position_blend",
-            },
-          },
-        },
-      });
-
-      provenance.push({
-        track_id: trackId,
-        engine_name: this.name,
-        inputs,
-        json: {
-          kind: "adsb_camera_association",
-          adsb_observation_ids: aircraftObs.map((obs) => obs.observation.observationId),
-          camera_observation_ids: associatedCamera.map((obs) => obs.observation.observationId),
-          association_time_window_ms: ASSOCIATION_TIME_WINDOW_MS,
-          max_association_distance_m: MAX_ASSOCIATION_DISTANCE_M,
-        },
-      });
-    }
-
-    return { trackUpdates, provenance };
+  createSession() {
+    return new AdsbCameraSession();
   },
 };
+
+class AdsbCameraSession implements FusionSession {
+  private adsbByIdentity = new Map<string, AdsbObservation[]>();
+  private camera: CameraObservation[] = [];
+
+  fuseBatch(observations: ScenarioObservation[]): ModelResult {
+    if (observations.length === 0) {
+      return { trackUpdates: [], provenance: [] };
+    }
+    for (const obs of observations) {
+      const adsb = parseAdsb(obs);
+      if (adsb) {
+        const existing = this.adsbByIdentity.get(adsb.identityKey) || [];
+        existing.push(adsb);
+        existing.sort((a, b) => compareTimeThenID(a.observation, b.observation));
+        this.adsbByIdentity.set(adsb.identityKey, existing);
+        continue;
+      }
+      const camera = parseCamera(obs);
+      if (camera) {
+        this.camera.push(camera);
+        this.camera.sort((a, b) => compareTimeThenID(a.observation, b.observation));
+      }
+    }
+    return buildResult(this.adsbByIdentity, this.camera);
+  }
+}
 
 interface AdsbObservation {
   observation: ScenarioObservation;
@@ -137,16 +86,92 @@ interface FusedState {
   confidence: number;
 }
 
+function buildResult(
+  groups: Map<string, AdsbObservation[]>,
+  cameraPool: CameraObservation[],
+): ModelResult {
+  const trackUpdates = [];
+  const provenance = [];
+
+  for (const [identityKey, aircraftObs] of groups) {
+    const latestAdsb = aircraftObs[aircraftObs.length - 1];
+    const associatedCamera = associateCameraSightings(aircraftObs, cameraPool);
+    const latestCamera = associatedCamera.at(-1);
+    const fused = fuseAircraftState(latestAdsb, associatedCamera);
+    const trackId = trackID(identityKey);
+    const provenanceObjectId = `fusion_prov_${trackId}`;
+    const inputs = [...aircraftObs.map((obs) => observationRef(obs.observation)), ...associatedCamera.map((obs) => observationRef(obs.observation))]
+      .sort(compareRefs);
+    const telemetry: Record<string, JSONValue> = {
+      latitude: fused.latitude,
+      longitude: fused.longitude,
+      observed_at: formatAtlasTime(fused.observedAt),
+      uncertainty_radius_m: fused.uncertaintyRadiusM,
+    };
+    setOptionalNumber(telemetry, "altitude_m", latestAdsb.altitudeM);
+    setOptionalNumber(telemetry, "speed_m_s", latestAdsb.groundSpeedMps);
+    setOptionalNumber(telemetry, "heading_deg", latestAdsb.trackDeg);
+    const aircraftIdentity: Record<string, JSONValue> = {};
+    setOptionalString(aircraftIdentity, "icao24", latestAdsb.icao24);
+    setOptionalString(aircraftIdentity, "callsign", latestAdsb.callsign);
+    setOptionalString(aircraftIdentity, "registration", latestAdsb.registration);
+    setOptionalString(aircraftIdentity, "aircraft_type", latestAdsb.aircraftType);
+
+    trackUpdates.push({
+      track_id: trackId,
+      provenance_object_id: provenanceObjectId,
+      json: {
+        components: {
+          telemetry,
+          status: {
+            state: "tracked",
+            label: latestAdsb.label,
+          },
+          fusion_summary: {
+            confidence: fused.confidence,
+            observed_at: formatAtlasTime(fused.observedAt),
+            provenance_object_id: provenanceObjectId,
+            source_count: inputs.length,
+          },
+          custom_aircraft_identity: aircraftIdentity,
+          custom_adsb_camera_fusion: {
+            adsb_observation_count: aircraftObs.length,
+            camera_observation_count: associatedCamera.length,
+            latest_adsb_observation_id: latestAdsb.observation.observationId,
+            latest_camera_observation_id: latestCamera?.observation.observationId || null,
+            method: "identity_gated_camera_position_blend",
+          },
+        },
+      },
+    });
+
+    provenance.push({
+      track_id: trackId,
+      engine_name: adsbCameraModel.name,
+      inputs,
+      json: {
+        kind: "adsb_camera_association",
+        adsb_observation_ids: aircraftObs.map((obs) => obs.observation.observationId),
+        camera_observation_ids: associatedCamera.map((obs) => obs.observation.observationId),
+        association_time_window_ms: ASSOCIATION_TIME_WINDOW_MS,
+        max_association_distance_m: MAX_ASSOCIATION_DISTANCE_M,
+      },
+    });
+  }
+
+  return { trackUpdates, provenance };
+}
+
 function parseAdsb(observation: ScenarioObservation): AdsbObservation | null {
   const json = asRecord(observation.json);
   if (!json || asString(asRecord(json.source)?.type) !== "adsb") {
     return null;
   }
-  const sighting = asRecord(json.latest_sighting);
-  const data = asRecord(sighting?.data);
-  if (asString(sighting?.kind) !== "point" || !data) {
+  const telemetry = readLatestTelemetry(observation.json);
+  if (!telemetry || telemetry.kind !== "point") {
     return null;
   }
+  const data = telemetry.data;
   const latitude = asNumber(data.latitude);
   const longitude = asNumber(data.longitude);
   if (latitude === undefined || longitude === undefined) {
@@ -171,7 +196,7 @@ function parseAdsb(observation: ScenarioObservation): AdsbObservation | null {
     groundSpeedMps: asNumber(data.ground_speed_mps),
     trackDeg: asNumber(data.track_deg),
     uncertaintyRadiusM: asNumber(data.uncertainty_radius_m) ?? 500,
-    measurementAt: parseMeasurementTime(sighting, observation),
+    measurementAt: parseMeasurementTime(telemetry, observation),
   };
 }
 
@@ -184,11 +209,11 @@ function parseCamera(observation: ScenarioObservation): CameraObservation | null
   if (asString(classification?.kind) !== "aircraft") {
     return null;
   }
-  const sighting = asRecord(json.latest_sighting);
-  const data = asRecord(sighting?.data);
-  if (asString(sighting?.kind) !== "line_of_bearing" || !data) {
+  const telemetry = readLatestTelemetry(observation.json);
+  if (!telemetry || telemetry.kind !== "line_of_bearing") {
     return null;
   }
+  const data = telemetry.data;
   const observerLatitude = asNumber(data.observer_latitude);
   const observerLongitude = asNumber(data.observer_longitude);
   const azimuthDeg = asNumber(data.azimuth_deg);
@@ -206,7 +231,7 @@ function parseCamera(observation: ScenarioObservation): CameraObservation | null
     latitude: point.latitude,
     longitude: point.longitude,
     uncertaintyRadiusM: Math.max(50, Math.hypot(rangeUncertaintyM, angularUncertaintyM)),
-    measurementAt: parseMeasurementTime(sighting, observation),
+    measurementAt: parseMeasurementTime(telemetry, observation),
     classificationConfidence: asNumber(classification?.confidence),
   };
 }
@@ -238,7 +263,7 @@ function fuseAircraftState(latestAdsb: AdsbObservation, camera: CameraObservatio
     return {
       latitude: latestAdsb.latitude,
       longitude: latestAdsb.longitude,
-      observedAt: latestAdsb.observation.observedAt,
+      observedAt: latestAdsb.measurementAt,
       uncertaintyRadiusM: latestAdsb.uncertaintyRadiusM,
       confidence: 0.58,
     };
@@ -256,18 +281,6 @@ function fuseAircraftState(latestAdsb: AdsbObservation, camera: CameraObservatio
     uncertaintyRadiusM: Math.round(Math.max(25, Math.min(latestAdsb.uncertaintyRadiusM, latestCamera.uncertaintyRadiusM) + sourceDisagreementM * 0.15)),
     confidence: round3(Math.max(0.4, Math.min(0.95, 0.72 + camera.length * 0.06 - sourceDisagreementM / 5000))),
   };
-}
-
-function parseMeasurementTime(sighting: Record<string, JSONValue> | null, observation: ScenarioObservation): Date {
-  const raw = asString(sighting?.observed_at);
-  if (!raw) {
-    return observation.observedAt;
-  }
-  const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) {
-    throw new Error(`${observation.observationId}: latest_sighting.observed_at must be RFC 3339`);
-  }
-  return parsed;
 }
 
 function destinationPoint(latitude: number, longitude: number, bearingDeg: number, distanceM: number): { latitude: number; longitude: number } {
@@ -304,18 +317,6 @@ function compareRefs(a: ObservationRef, b: ObservationRef): number {
 
 function trackID(identityKey: string): string {
   return `track_aircraft_${createHash("sha256").update(identityKey).digest("hex").slice(0, 16)}`;
-}
-
-function asRecord(value: JSONValue | undefined): Record<string, JSONValue> | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? value : null;
-}
-
-function asString(value: JSONValue | undefined): string | undefined {
-  return typeof value === "string" && value !== "" ? value : undefined;
-}
-
-function asNumber(value: JSONValue | undefined): number | undefined {
-  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 
 function setOptionalNumber(record: Record<string, JSONValue>, key: string, value: number | undefined): void {

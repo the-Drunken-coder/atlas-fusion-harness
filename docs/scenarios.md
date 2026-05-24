@@ -1,7 +1,15 @@
 # Scenario Guide
 
-Scenarios are folders under `scenarios/`. Each scenario contains observation
-inputs and the expected summary used by `npm run check`.
+Scenarios are folders under `scenarios/` (or `generated/`). Each scenario contains
+a manifest, observation inputs, and expected outputs used by `npm run check`.
+
+Use the CLI for the common path:
+
+```sh
+npm run scenario:new -- my-case --template point --accept
+npm run scenario:validate
+npm run check
+```
 
 ## File Layout
 
@@ -9,20 +17,53 @@ For a scenario named `example`:
 
 ```
 scenarios/example/
+  scenario.json
   observations.ndjson
   expected/
     summary.json
+    stream.json
 ```
 
-Generated output goes to `out/example/`.
+Run output goes to `out/<scenario-id>/`, including `stream-log.ndjson` per tick.
 
-`npm run check` requires `expected/summary.json` to exist inside the scenario
-folder.
+`scenario.json` is intentionally loose. Required fields:
+
+- `name`
+- `kind`
+- `template`
+- `description`
+- `artifacts`
+
+Common optional fields:
+
+- `replay`: `{ "tick_ms": 1000, "speed": 0 }` for stream replay pacing
+- `model`: fusion model name (`adsb-camera` scenarios default to this template)
+- `generator`, `tags`, `notes`, `world`, `truth`, `scoring`
+
+## Stream Replay
+
+The harness runs **stream-only**: observations are replayed in arrival-time order
+on a simulated clock (`replay.tick_ms`, default 1 second). Each tick delivers a
+batch to `session.fuseBatch()`, mirroring Atlas fusion's poll loop.
+
+CLI overrides:
+
+```sh
+node ./dist/cli.js run adsb-camera-gap --model adsb-camera --speed 60 --tick-ms 1000
+node ./dist/cli.js check --speed 0
+```
+
+- `--speed 0` (default for `check` and `benchmark`): no wall-clock wait
+- `--speed 60`: one simulated hour in about one wall-clock minute
+- `--tick-ms`: override manifest `replay.tick_ms`
+
+Optional top-level `arrival_at` on each NDJSON line models delayed or out-of-order
+ingest. It defaults to `observed_at`.
 
 ## Observation Shape
 
-Each NDJSON line in `observations.ndjson` should match the current ATLAS2
-fusion replay input:
+Each NDJSON line matches the Atlas fusion replay input envelope. Payloads use
+`json.latest_telemetry` (not deprecated `latest_sighting`):
 
 ```json
 {
@@ -32,23 +73,22 @@ fusion replay input:
   "observed_at": "2026-01-01T00:07:00Z",
   "version": 1,
   "json": {
-    "kind": "point",
-    "position": {
-      "lat": 42.3601,
-      "lon": -71.0589,
-      "alt_m": 1200
+    "latest_telemetry": {
+      "observed_at": "2026-01-01T00:07:00Z",
+      "kind": "point",
+      "data": {
+        "latitude": 40.7135,
+        "longitude": -74.0055,
+        "uncertainty_radius_m": 25
+      }
     }
   }
 }
 ```
 
-The top-level envelope is the replay input. The nested `json` object is the
-Atlas observation payload being tested.
+## Expected Outputs
 
-## Expected Summary Shape
-
-The current check compares only `summary.json`. Expected summaries live at
-`scenarios/<name>/expected/summary.json` and currently include:
+`expected/summary.json` — final replay summary:
 
 ```json
 {
@@ -57,31 +97,43 @@ The current check compares only `summary.json`. Expected summaries live at
   "engine": "reference",
   "observation_count": 1,
   "provenance_count": 1,
-  "track_update_count": 1
+  "track_update_count": 1,
+  "tick_count": 2,
+  "sim_duration_ms": 0
 }
 ```
 
-When an intended behavior change affects those counts or checkpoint fields,
-update the matching expected summary in the same change.
+`expected/stream.json` — optional timeline rules (also expressible in `scoring.json`):
 
-## Adding a Scenario
+```json
+{
+  "min_track_count_at_end": 1,
+  "max_track_count": 1,
+  "must_remain_tracked_after_gap": true
+}
+```
 
-1. Create `scenarios/<name>/observations.ndjson`.
-2. Run `npm run build` and `node ./dist/cli.js run <name>`.
-3. Inspect `out/<name>/summary.json`, `track-updates.ndjson`, and
-   `provenance.ndjson`.
-4. Add `scenarios/<name>/expected/summary.json` once the output represents the
-   intended behavior.
-5. Run `npm run check`.
+`npm run check` compares summary JSON and stream rules when present.
+
+## Adding A Scenario
+
+```sh
+npm run scenario:new -- my-case --template point --accept
+npm run scenario:validate -- my-case
+npm run check
+```
+
+Templates: `point`, `bearing`, `adsb-camera`.
+
+## Generated Samples
+
+```sh
+npm run scenario:generate -- point-jitter --seed sample-a --count 3
+```
 
 ## Modeling Guidance
 
-Use scenarios to express sensor truth and uncertainty explicitly. For example,
-an ADS-B plus camera case should put the ADS-B identity, stale position, and
-latency in one observation stream and the camera's low-latency angular or point
-measurement in another stream. The scenario should make it possible to judge
-whether a fusion engine links those observations into the same track for the
-right reasons.
-
-Keep scenario data deterministic and small at first. Add complexity only when
-the expected behavior can be stated clearly enough to test.
+Express sensor truth in telemetry envelopes. For ADS-B plus camera, use separate
+observation streams with identity on ADS-B and bearing telemetry on camera. Stream
+replay verifies the model maintains tracks through gaps and late arrivals—see
+`scenarios/adsb-camera-gap/`.

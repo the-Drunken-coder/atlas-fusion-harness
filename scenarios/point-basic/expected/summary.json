@@ -4,5 +4,7 @@
   "engine": "reference",
   "observation_count": 1,
   "provenance_count": 1,
+  "sim_duration_ms": 0,
+  "tick_count": 2,
   "track_update_count": 1
 }

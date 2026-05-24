@@ -295,12 +295,15 @@ For generated benchmarks, use a parallel generated tree so hand-written
 fixtures stay readable:
 
 ```text
-generated/<family>/<seed>/
+generated/<family>/<seed>/<case>/
+  scenario.json
   world.json
   observations.ndjson
   truth.json
+  scoring.json
   config.json
   expected/
+    summary.json
     metrics.json
 ```
 
@@ -309,6 +312,10 @@ environment, emissions, and imperfections. `truth.json` should describe the
 actual target states and generated ground truth over time. The model should
 never read either file. Scoring reads model output plus truth and computes
 metrics.
+
+Commit only small generated samples that are useful in review. Large generated
+benchmark runs should be reproducible from family, seed, and count, and should
+live under ignored output paths rather than creating giant source diffs.
 
 ## Metrics To Add
 

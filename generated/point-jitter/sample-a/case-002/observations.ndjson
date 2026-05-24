@@ -1,0 +1,1 @@
+{"observation_id":"obs-point-jitter-sample-a-case-002-001","source_asset_id":"sensor-case-002","target_entity_id":"target-case-002","observed_at":"2026-01-01T00:01:00Z","version":1,"json":{"latest_telemetry":{"observed_at":"2026-01-01T00:01:00Z","kind":"point","data":{"latitude":40.71983,"longitude":-73.998097,"uncertainty_radius_m":29}}}}

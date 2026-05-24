@@ -1,0 +1,18 @@
+{
+  "artifacts": {
+    "expected_summary": "expected/summary.json",
+    "expected_stream": "expected/stream.json",
+    "observations": "observations.ndjson"
+  },
+  "replay": {
+    "speed": 0,
+    "tick_ms": 1000
+  },
+  "description": "Single point sighting baseline for reference-model plumbing.",
+  "kind": "hand-authored",
+  "name": "point-basic",
+  "tags": [
+    "point"
+  ],
+  "template": "point"
+}

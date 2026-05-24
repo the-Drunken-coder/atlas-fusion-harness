@@ -2,34 +2,72 @@ import fs from "node:fs";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 
-import { outDir, scenarioExpectedSummaryPath } from "../paths.js";
+import { scenarioOutputDir } from "../paths.js";
 import { sameJSON, stableJSONString } from "../lib/json.js";
-import { loadScenario, scenarioNames } from "./scenarios.js";
-import { getModel } from "../models/index.js";
 import { formatAtlasTime } from "../lib/time.js";
+import { observationArrivalAt } from "./checkpoint.js";
+import { loadScenarioDir, loadScenarioManifest, listScenarios, resolveScenario } from "./scenarios.js";
+import { readReplayConfig, runStreamReplay } from "./stream-replay.js";
+import { scoreScenarioRun } from "./scoring.js";
+import { getModel, modelNames } from "../models/index.js";
 import type {
   BenchmarkOptions,
   BenchmarkResult,
-  Checkpoint,
   CheckResult,
   JSONValue,
+  ProvenanceRecord,
   ReplaySummary,
   RunOptions,
   ScenarioObservation,
   ScenarioRun,
+  TrackUpdate,
 } from "./types.js";
 
+export function defaultModelForScenario(scenarioDir: string, override?: string): string {
+  if (override) {
+    return override;
+  }
+  const manifest = loadScenarioManifest(scenarioDir);
+  if (manifest && typeof manifest.model === "string" && manifest.model !== "") {
+    return manifest.model;
+  }
+  if (manifest && manifest.template === "adsb-camera") {
+    return "adsb-camera";
+  }
+  return "reference";
+}
+
 export function runScenario(name: string, options: RunOptions = {}): ScenarioRun {
+  const scenario = resolveScenario(name);
+  const model = defaultModelForScenario(scenario.dir, options.model);
+  return runScenarioFromDir(scenario.id, scenario.dir, scenarioOutputDir(scenario.id), { ...options, model });
+}
+
+export function runScenarioFromDir(
+  name: string,
+  scenarioDirPath: string,
+  scenarioOut: string,
+  options: RunOptions = {},
+): ScenarioRun {
   const model = getModel(options.model || "reference");
-  const observations = loadScenario(name);
-  const scenarioOut = path.join(outDir, name);
+  const observations = loadScenarioDir(scenarioDirPath);
+  const replayOptions = readReplayConfig(scenarioDirPath, {
+    tickMs: options.tickMs,
+    speed: options.speed ?? 0,
+  });
 
   fs.rmSync(scenarioOut, { recursive: true, force: true });
   fs.mkdirSync(scenarioOut, { recursive: true });
 
+  const session = model.createSession();
   const started = performance.now();
-  const result = model.fuse(observations);
+  const replay = runStreamReplay(observations, session, replayOptions);
   const durationMs = performance.now() - started;
+
+  const result = {
+    trackUpdates: dedupeLatestTracks(replay.trackUpdates),
+    provenance: replay.provenance,
+  };
   const checkpoint = checkpointFromObservations(observations);
   const summary: ReplaySummary = {
     checkpoint_observation_id: checkpoint?.observation_id || "",
@@ -38,12 +76,15 @@ export function runScenario(name: string, options: RunOptions = {}): ScenarioRun
     observation_count: observations.length,
     provenance_count: result.provenance.length,
     track_update_count: result.trackUpdates.length,
+    tick_count: replay.tickCount,
+    sim_duration_ms: replay.simDurationMs,
   };
 
   writeJSON(path.join(scenarioOut, "summary.json"), summary);
   writeJSON(path.join(scenarioOut, "checkpoint.json"), checkpoint || {});
   writeNDJSON(path.join(scenarioOut, "track-updates.ndjson"), result.trackUpdates);
   writeNDJSON(path.join(scenarioOut, "provenance.ndjson"), result.provenance);
+  writeNDJSON(path.join(scenarioOut, "stream-log.ndjson"), replay.streamLog);
 
   return {
     name,
@@ -52,18 +93,20 @@ export function runScenario(name: string, options: RunOptions = {}): ScenarioRun
     result,
     checkpoint,
     summary,
+    streamLog: replay.streamLog,
     durationMs,
     outDir: scenarioOut,
   };
 }
 
 export function runAll(options: RunOptions = {}): ScenarioRun[] {
-  return scenarioNames().map((name) => runScenario(name, options));
+  return listScenarios().map((scenario) => runScenario(scenario.id, options));
 }
 
 export function checkScenario(name: string, options: RunOptions = {}): CheckResult {
-  const run = runScenario(name, options);
-  const expectedPath = scenarioExpectedSummaryPath(name);
+  const scenario = resolveScenario(name);
+  const run = runScenario(name, { ...options, speed: options.speed ?? 0 });
+  const expectedPath = path.join(scenario.dir, "expected", "summary.json");
   if (!fs.existsSync(expectedPath)) {
     return {
       ok: false,
@@ -72,6 +115,7 @@ export function checkScenario(name: string, options: RunOptions = {}): CheckResu
     };
   }
   const expected = JSON.parse(fs.readFileSync(expectedPath, "utf8")) as ReplaySummary;
+  const score = scoreScenarioRun(run, scenario.dir);
   if (!sameJSON(run.summary, expected)) {
     return {
       ok: false,
@@ -81,59 +125,88 @@ export function checkScenario(name: string, options: RunOptions = {}): CheckResu
       message: `${name}: summary mismatch`,
     };
   }
+  if (!score.stream_match) {
+    return {
+      ok: false,
+      run,
+      message: `${name}: stream timeline mismatch`,
+    };
+  }
   return { ok: true, run, expected };
 }
 
 export function checkAll(options: RunOptions = {}): CheckResult[] {
-  return scenarioNames().map((name) => checkScenario(name, options));
+  return listScenarios().map((scenario) => checkScenario(scenario.id, options));
 }
 
 export function benchmark(options: BenchmarkOptions = {}): BenchmarkResult[] {
   const iterations = options.iterations || 25;
-  const scenarios = scenarioNames();
-  const modelName = options.model || "reference";
+  const models = options.model ? [options.model] : modelNames();
+  const scenarios = listScenarios();
   const results: BenchmarkResult[] = [];
+  const runOptions = { ...options, speed: options.speed ?? 0 };
 
   for (const scenario of scenarios) {
-    const samples = [];
-    for (let i = 0; i < iterations; i++) {
-      samples.push(runScenario(scenario, { model: modelName }).durationMs);
+    for (const modelName of models) {
+      const qualityRun = runScenario(scenario.id, { ...runOptions, model: modelName });
+      const score = scoreScenarioRun(qualityRun, scenario.dir);
+      const samples = [qualityRun.durationMs];
+      for (let i = 1; i < iterations; i++) {
+        samples.push(runScenario(scenario.id, { ...runOptions, model: modelName }).durationMs);
+      }
+      results.push({
+        scenario: scenario.id,
+        model: modelName,
+        iterations,
+        min_ms: Math.min(...samples),
+        max_ms: Math.max(...samples),
+        mean_ms: samples.reduce((sum, sample) => sum + sample, 0) / samples.length,
+        behavior_match: score.behavior_match,
+        summary_match: score.summary_match,
+        actual_track_count: qualityRun.summary.track_update_count,
+        expected_track_count: score.expected_track_count,
+        track_count_match: score.track_count_match,
+        truth_position_error_m: score.truth_position_error_m,
+      });
     }
-    results.push({
-      scenario,
-      model: modelName,
-      iterations,
-      min_ms: Math.min(...samples),
-      max_ms: Math.max(...samples),
-      mean_ms: samples.reduce((sum, sample) => sum + sample, 0) / samples.length,
-    });
   }
 
-  fs.mkdirSync(outDir, { recursive: true });
-  writeJSON(path.join(outDir, "benchmark-summary.json"), {
-    model: modelName,
+  fs.mkdirSync(scenarioOutputDir("benchmark"), { recursive: true });
+  writeJSON(path.join(scenarioOutputDir("benchmark"), "benchmark-summary.json"), {
     iterations,
+    models,
     results,
   });
   return results;
 }
 
-function checkpointFromObservations(observations: ScenarioObservation[]): Checkpoint | null {
+function dedupeLatestTracks(updates: TrackUpdate[]): TrackUpdate[] {
+  const byTrack = new Map<string, TrackUpdate>();
+  for (const update of updates) {
+    byTrack.set(update.track_id, update);
+  }
+  return [...byTrack.values()].sort((a, b) => a.track_id.localeCompare(b.track_id));
+}
+
+function checkpointFromObservations(observations: ScenarioObservation[]): import("./types.js").Checkpoint | null {
   if (observations.length === 0) {
     return null;
   }
   let latest = observations[0];
   for (const obs of observations.slice(1)) {
+    const arrival = observationArrivalAt(obs);
+    const latestArrival = observationArrivalAt(latest);
     if (
-      obs.observedAt > latest.observedAt ||
-      (obs.observedAt.getTime() === latest.observedAt.getTime() && obs.observationId > latest.observationId)
+      arrival > latestArrival ||
+      (arrival.getTime() === latestArrival.getTime() && obs.observationId > latest.observationId) ||
+      (arrival.getTime() === latestArrival.getTime() && obs.observationId === latest.observationId && obs.version > latest.version)
     ) {
       latest = obs;
     }
   }
   return {
     observation_id: latest.observationId,
-    observed_at: formatAtlasTime(latest.observedAt),
+    observed_at: formatAtlasTime(observationArrivalAt(latest)),
   };
 }
 

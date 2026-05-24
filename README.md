@@ -31,9 +31,14 @@ npm run check
 npm run benchmark
 npm test
 
+npm run scenario:new -- my-case --template point --accept
+npm run scenario:validate
+npm run scenario:generate -- point-jitter --seed sample-a --count 3
+
 npm run build
 node ./dist/cli.js run point-basic
-node ./dist/cli.js benchmark --iterations 100
+node ./dist/cli.js run adsb-camera-gap --model adsb-camera --speed 60
+node ./dist/cli.js benchmark --iterations 100 --speed 0
 ```
 
 Outputs are written under `out/` and ignored by git.
@@ -50,9 +55,21 @@ src/
   test/               node:test coverage
 scenarios/
   <name>/
+    scenario.json
     observations.ndjson
     expected/
       summary.json
+generated/
+  <family>/<seed>/<case>/
+    scenario.json
+    config.json
+    world.json
+    truth.json
+    scoring.json
+    observations.ndjson
+    expected/
+      summary.json
+      metrics.json
 docs/                 contributor and agent documentation
 out/                  generated replay outputs (gitignored)
 dist/                 compiled JavaScript (gitignored)

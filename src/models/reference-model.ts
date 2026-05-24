@@ -1,19 +1,26 @@
 import { createHash } from "node:crypto";
 
 import { observationRef } from "../harness/scenarios.js";
+import { readPointTelemetry } from "../harness/telemetry.js";
 import { formatAtlasTime } from "../lib/time.js";
-import type { FusionModel, JSONValue, ScenarioObservation } from "../harness/types.js";
+import type { FusionModel, FusionSession, ModelResult, ScenarioObservation } from "../harness/types.js";
 
 export const referenceModel: FusionModel = {
   name: "reference",
   version: "v1",
 
-  fuse(observations) {
+  createSession() {
+    return new ReferenceSession();
+  },
+};
+
+class ReferenceSession implements FusionSession {
+  fuseBatch(observations: ScenarioObservation[]): ModelResult {
     const trackUpdates = [];
     const provenance = [];
 
     for (const obs of observations) {
-      const point = pointSighting(obs.json);
+      const point = readPointTelemetry(obs.json);
       if (!point) {
         continue;
       }
@@ -55,7 +62,7 @@ export const referenceModel: FusionModel = {
 
       provenance.push({
         track_id: trackId,
-        engine_name: this.name,
+        engine_name: referenceModel.name,
         inputs: [observationRef(obs)],
         json: {
           kind: "reference_point_projection",
@@ -64,44 +71,7 @@ export const referenceModel: FusionModel = {
     }
 
     return { trackUpdates, provenance };
-  },
-};
-
-interface PointSighting {
-  latitude: number;
-  longitude: number;
-  uncertaintyRadiusM?: number;
-}
-
-function pointSighting(json: JSONValue): PointSighting | null {
-  if (!json || typeof json !== "object" || Array.isArray(json)) {
-    return null;
   }
-  const sighting = json.latest_sighting;
-  if (!sighting || typeof sighting !== "object" || Array.isArray(sighting)) {
-    return null;
-  }
-  if (sighting?.kind !== "point") {
-    return null;
-  }
-  const data = sighting.data;
-  if (!data || typeof data !== "object" || Array.isArray(data)) {
-    throw new Error("point sighting requires data");
-  }
-  if (typeof data.latitude !== "number" || typeof data.longitude !== "number") {
-    throw new Error("point sighting requires numeric latitude and longitude");
-  }
-  const point: PointSighting = {
-    latitude: data.latitude,
-    longitude: data.longitude,
-  };
-  if (data.uncertainty_radius_m !== undefined) {
-    if (typeof data.uncertainty_radius_m !== "number") {
-      throw new Error("point sighting uncertainty_radius_m must be numeric");
-    }
-    point.uncertaintyRadiusM = data.uncertainty_radius_m;
-  }
-  return point;
 }
 
 function referenceTrackId(observationId: ScenarioObservation["observationId"]): string {

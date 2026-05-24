@@ -1,53 +1,49 @@
 # Model Guide
 
-Fusion models live under `src/models/`. A model is a small object with:
+Fusion models live under `src/models/`. A model exposes:
 
 - `name`
 - `version`
-- `fuse(observations)`
+- `createSession()` → `{ fuseBatch(observations) }`
 
-`fuse` receives normalized scenario observations and returns:
+`fuseBatch` receives only the **current tick's** observation delta and returns
+track updates and provenance for that tick. Stateful models accumulate context
+across ticks inside the session.
 
-- `trackUpdates`
-- `provenance`
-
-The runner writes those results to `out/<scenario>/track-updates.ndjson` and
-`out/<scenario>/provenance.ndjson`, then writes `summary.json` for quick checks.
+The stream runner writes `out/<scenario>/track-updates.ndjson`,
+`provenance.ndjson`, `stream-log.ndjson`, and `summary.json`.
 
 ## Current Models
 
-`src/models/reference-model.ts` is intentionally simple. It projects point
-sightings into deterministic track updates and ignores non-point sightings.
-That gives the harness a stable baseline for scenario and output plumbing.
+`reference` — projects point `latest_telemetry` into one track per observation.
+Ignores non-point telemetry. Mirrors the ATLAS2 reference engine shape.
 
-Do not treat the reference model as the future production algorithm. Use it as
-a known-good baseline while richer models are added beside it.
+`adsb-camera` — accumulates ADS-B and camera observations by aircraft identity
+across ticks, associates camera bearings by time and distance, and emits one
+fused track per identity.
 
-`src/models/adsb-camera-model.ts` is the first association model for the ADS-B
-plus camera scenario. It groups ADS-B observations by aircraft identity,
-projects camera line-of-bearing sightings with rough range into target
-positions, gates candidate associations by time and distance, and emits one
-fused track per aircraft identity.
+Scenarios with `template: "adsb-camera"` or `model: "adsb-camera"` in
+`scenario.json` use the ADS-B+camera model during `check` unless `--model`
+overrides.
 
 ## Adding a Model
 
-1. Add `src/models/<name>-model.ts`.
-2. Export a model object with `name`, `version`, and `fuse`.
-3. Register it in `src/models/index.ts`.
-4. Run it against existing scenarios:
+1. Add `src/models/<name>-model.ts` with `createSession()` / `fuseBatch()`.
+2. Register in `src/models/index.ts`.
+3. Run:
 
 ```sh
 npm run build
-node ./dist/cli.js run-all --model <name>
-node ./dist/cli.js benchmark --model <name>
+node ./dist/cli.js run my-scenario --model <name>
+node ./dist/cli.js benchmark --model <name> --speed 0
 ```
 
-5. Add or update expected outputs only when the model becomes the expected
-   behavior for a scenario set.
+4. `npm run scenario:accept -- <scenario> --model <name>` when outputs are correct.
+
+Parse telemetry via `src/harness/telemetry.ts` (`latest_telemetry`).
 
 ## Integration Back To ATLAS2
 
-Keep experiments self-contained here until the result is clear. When a model,
-metric, or data shape is ready for Atlas, port the proven behavior back into
-ATLAS2 deliberately and keep the Atlas-side change focused on production data
-access, storage, and service integration.
+Port proven session behavior and contracts to ATLAS2 after harness scenarios pass.
+ATLAS2 fusion already uses a tick + checkpoint loop; align `fuseBatch` semantics
+with `core.Engine.Fuse`.
